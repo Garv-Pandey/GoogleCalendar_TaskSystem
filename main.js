@@ -54,8 +54,8 @@ function setCalendarTasks(tasks_eventObj) {
     "calendarId",
     "calendarName",
     "eventName",
-    "eventStart_epochMs",
-    "eventEnd_epochMs",
+    "eventStart_DTime",
+    "eventEnd_DTime",
     "eventDescription",
     "eventColor_num"
   ]
