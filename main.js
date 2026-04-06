@@ -9,11 +9,11 @@ function test() {
 }
 
 
-function syncFromCalendar(date_epochMs = new Date().getTime()) {
+function syncFromCalendar(date_DTObj = new Date()) {
   console.time("syncFromCalendar")
 
   try {
-    const weekInfo = getWeekBoundaries(date_epochMs);
+    const weekInfo = getWeekBoundaries(date_DTObj);
 
     const tasks_eventObj = getAllTasks(weekInfo.startOfWeek, weekInfo.endOfWeek);
 
@@ -64,8 +64,8 @@ function setCalendarTasks(tasks_eventObj) {
   tasks_eventObj.forEach(task => {
     const eventSeriesId = task.getId()
     const calendarID = task.getOriginalCalendarId()
-    const eventStart_epochMs = task.getStartTime().getTime()
-    const eventEnd_epochMs = task.getEndTime().getTime()
+    const eventStart_epochMs = task.getStartTime()
+    const eventEnd_epochMs = task.getEndTime()
     tasks_data.push(
       [
         `${eventSeriesId}${eventStart_epochMs}${eventEnd_epochMs}`,
@@ -118,14 +118,12 @@ function setCalendarTasks(tasks_eventObj) {
  * @param {number} endEpochMs - The end of the time range in milliseconds from epoch.
  * @returns {GoogleAppsScript.Calendar.CalendarEvent[]} An array of filtered CalendarEvent objects.
  */
-function getAllTasks(startEpochMs, endEpochMs) {
+function getAllTasks(startDTime_DTObj, endDTime_DTobj) {
   const calendars = CalendarApp.getAllOwnedCalendars()
-  const startDate = new Date(startEpochMs);
-  const endDate = new Date(endEpochMs);
 
   let allEvents = []
   calendars.forEach(calendar => {
-    allEvents.push(...calendar.getEvents(startDate, endDate))
+    allEvents.push(...calendar.getEvents(startDTime_DTObj, endDTime_DTobj))
   });
 
   tasks = allEvents.filter(event => {
@@ -141,8 +139,8 @@ function getAllTasks(startEpochMs, endEpochMs) {
  * @param {number} epochMs - The time in milliseconds from epoch.
  * @return {object} An object containing startOfWeek and endOfWeek in ms.
  */
-function getWeekBoundaries(epochMs) {
-  const date = new Date(epochMs);
+function getWeekBoundaries(date_string) {
+  const date = new Date(date_string);
 
   // getDay() is 0 (Sun) to 6 (Sat)
   const day = date.getDay();
@@ -152,7 +150,7 @@ function getWeekBoundaries(epochMs) {
   const diffToMonday = (day === 0) ? 6 : day - 1;
 
   // 1. Calculate Start of Monday (00:00:00.000)
-  const monday = new Date(epochMs);
+  const monday = new Date(date_string);
   monday.setDate(date.getDate() - diffToMonday);
   monday.setHours(0, 0, 0, 0);
 
@@ -162,9 +160,7 @@ function getWeekBoundaries(epochMs) {
   sunday.setHours(23, 59, 59, 999);
 
   return {
-    startOfWeek: monday.getTime(),
-    endOfWeek: sunday.getTime(),
-    mondayReadable: monday.toISOString(), // For debugging
-    sundayReadable: sunday.toISOString()   // For debugging
+    startOfWeek: monday,
+    endOfWeek: sunday,
   };
 }
