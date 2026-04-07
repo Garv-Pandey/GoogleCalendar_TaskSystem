@@ -1,15 +1,22 @@
 /**
  * Orchestrates the synchronization of calendar events to the spreadsheet for a specific week.
  * Fetches events, filters them as tasks, and performs a full refresh of the data sheets.
- * * @param {Date} [date_DTObj=new Date()] - The reference date used to determine the target week.
+ * @param {Date} [date_DTObj=new Date()] - The reference date used to determine the target week.
  * @throws {Error} Wraps and re-throws errors encountered during the sync process with custom context.
  * @returns {void}
  */
 function syncFromCalendar(date_DTObj = new Date()) {
   console.time("syncFromCalendar")
 
+  // appsheet passes date as string;
+  // apps script trigger passes event object as argument
+  let date = new Date(date_DTObj)
+  if (isNaN(date.getTime())) {
+    date = new Date()
+  }
+
   try {
-    const weekInfo = getWeekBoundaries(date_DTObj);
+    const weekInfo = getWeekBoundaries(date);
 
     const tasks_eventObj = getAllTasks(weekInfo.startOfWeek, weekInfo.endOfWeek);
 
