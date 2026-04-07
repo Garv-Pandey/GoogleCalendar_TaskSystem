@@ -1,4 +1,35 @@
 /**
+ * Executes a specific internal function based on the provided name and date.
+ * * @param {string} funcName - The name of the function to execute (e.g., "syncFromCalendar").
+ * @param {Date|string|number} var_date1 - A Date object or a value compatible with the Date constructor.
+ * @returns {boolean} Returns true if the function executed successfully, false otherwise.
+ * @throws {Error} Logs and catches errors if the function name is unrecognized or if execution fails.
+ */
+function executeFunction(funcName, var_date1) {
+  console.log("executing function from executeFunction bot, named:" + funcName);
+
+  // Convert input to a Date object
+  var_date1 = new Date(var_date1);
+
+  try {
+    switch (funcName) {
+      case "syncFromCalendar":
+        syncFromCalendar(var_date1);
+        break;
+
+      default:
+        throw new Error("No function matching: " + funcName);
+    }
+
+    return true;
+  }
+  catch (error) {
+    console.error(error.message + "\n" + error.stack);
+    return false;
+  }
+}
+
+/**
  * Deletes a specific event from a designated calendar using its ID, name, and time range.
  * * @param {string} calendarId - The ID of the calendar containing the event.
  * @param {string} eventName - The exact title of the event (e.g., "t. My Task").

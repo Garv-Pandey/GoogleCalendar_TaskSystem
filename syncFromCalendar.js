@@ -15,7 +15,7 @@ function syncFromCalendar(date_DTObj = new Date()) {
 
     setCalendarTasks(tasks_eventObj);
 
-    Logger.log("Sync completed successfully for week starting: " + weekInfo.mondayReadable);
+    Logger.log("Sync completed successfully for week starting: " + weekInfo.startOfWeek);
 
   } catch (error) {
     const customMessage = "Failed to sync calendar tasks to Spreadsheet.";
@@ -136,19 +136,18 @@ function getAllTasks(startDTime_DTObj, endDTime_DTobj) {
  * @returns {Date} weekInfo.startOfWeek - Date object representing Monday at 00:00:00.000.
  * @returns {Date} weekInfo.endOfWeek - Date object representing Sunday at 23:59:59.999.
  */
-function getWeekBoundaries(date_string) {
-  const date = new Date(date_string);
+function getWeekBoundaries(date_DTObj) {
 
   // getDay() is 0 (Sun) to 6 (Sat)
-  const day = date.getDay();
+  const day = date_DTObj.getDay();
 
   // Adjust so Monday is day 0 and Sunday is day 6
   // (day + 6) % 7 turns Sun(0)->6, Mon(1)->0, Tue(2)->1, etc.
   const diffToMonday = (day === 0) ? 6 : day - 1;
 
   // 1. Calculate Start of Monday (00:00:00.000)
-  const monday = new Date(date_string);
-  monday.setDate(date.getDate() - diffToMonday);
+  const monday = new Date(date_DTObj)
+  monday.setDate(date_DTObj.getDate() - diffToMonday);
   monday.setHours(0, 0, 0, 0);
 
   // 2. Calculate End of Sunday (23:59:59.999)
