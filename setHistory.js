@@ -1,3 +1,10 @@
+/**
+ * Main execution function that fetches calendar events from the last 365 days,
+ * transforms them into a task-specific 2D array, and overwrites the "History" 
+ * sheet in the specified spreadsheet.
+ * * @param {Object} [params] - Optional parameters (currently unused by the logic).
+ * @return {void}
+ */
 function setHistory(params) {
   console.time("setHistory")
   const eventsByCalendar_obj = getPastEvents(365)
@@ -7,6 +14,9 @@ function setHistory(params) {
 
   const ssheet = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1qzLyXLtdE66-g9hwldpUBR1kLWg5T-G_4jBP77DIpLA/edit?gid=0#gid=0")
   const history_sheet = ssheet.getSheetByName("History")
+
+  history_sheet.clearContents()
+  history_sheet.getRange(1, 1, taskData.length, taskData[0].length).setValues(taskData)
 
   console.timeEnd("setHistory")
 }
