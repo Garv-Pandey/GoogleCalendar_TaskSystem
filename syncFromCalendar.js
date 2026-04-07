@@ -131,7 +131,7 @@ function getAllTasks(startDTime_DTObj, endDTime_DTobj) {
 /**
  * Calculates the start of Monday (00:00:00) and the end of Sunday (23:59:59) 
  * for the week encompassing the provided date.
- * * @param {Date|string|number} date_string - The input date to calculate boundaries for.
+ * * @param {Date} date_DTObj- The input date to calculate boundaries for.
  * @returns {Object} weekInfo
  * @returns {Date} weekInfo.startOfWeek - Date object representing Monday at 00:00:00.000.
  * @returns {Date} weekInfo.endOfWeek - Date object representing Sunday at 23:59:59.999.
