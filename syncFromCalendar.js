@@ -1,8 +1,8 @@
 /**
  * Orchestrates the synchronization of calendar events to the spreadsheet for a specific week.
  * Fetches events, filters them as tasks, and performs a full refresh of the data sheets.
- * @param {Date} [date_DTObj=new Date()] - The reference date used to determine the target week.
- * @throws {Error} Wraps and re-throws errors encountered during the sync process with custom context.
+ * @param {Date|string} [date_DTObj=new Date()] - The reference date (Date object or AppSheet date string).
+ * @throws {Error} Wraps and re-throws errors encountered during the sync process.
  * @returns {void}
  */
 function syncFromCalendar(date_DTObj = new Date()) {
@@ -18,13 +18,23 @@ function syncFromCalendar(date_DTObj = new Date()) {
   try {
     const weekInfo = getWeekBoundaries(date);
 
-    const tasks_eventObj = getAllTasks(weekInfo.startOfWeek, weekInfo.endOfWeek);
+    const calendarToEvents_map = getAllEvents(weekInfo.startOfWeek, weekInfo.endOfWeek);
 
-    setCalendarTasks(tasks_eventObj);
+    const tasksSheetData = getTasksSheetData(calendarToEvents_map)
+
+    const ssheet = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1qzLyXLtdE66-g9hwldpUBR1kLWg5T-G_4jBP77DIpLA/edit?gid=0#gid=0")
+    const tasks_sheet = ssheet.getSheetByName("appSheet_tasks")
+
+    tasks_sheet.clearContents()
+    console.log(`Setting ${tasksSheetData.length} tasks on History sheet`)
+    tasks_sheet.getRange(1, 1, tasksSheetData.length, tasksSheetData[0].length).setValues(tasksSheetData)
 
     Logger.log("Sync completed successfully for week starting: " + weekInfo.startOfWeek);
 
-  } catch (error) {
+  }
+
+  catch (error) {
+
     const customMessage = "Failed to sync calendar tasks to Spreadsheet.";
 
     Logger.log(`${customMessage}\nError: ${error.message}\nStack Trace:\n${error.stack}`);
@@ -37,18 +47,14 @@ function syncFromCalendar(date_DTObj = new Date()) {
 
 
 /**
- * Processes calendar event objects and synchronizes them to Google Sheets.
- * This function performs a full refresh of "appSheet_tasks" sheets. 
- * It generates a composite `eventUniqueId` (Series ID + Start Epoch + End Epoch) 
- * to uniquely identify instances of recurring events.
- *
- * @param {GoogleAppsScript.Calendar.CalendarEvent[]} tasks_eventObj - An array of 
- * CalendarEvent objects to be logged.
- * @throws {Error} Throws an error if the number of data columns generated does not 
- * match the number of predefined headings.
- * @returns {void}
+ * Processes a Map of calendar events and formats them for Google Sheets.
+ * Filters for tasks with "t." prefix and generates unique instance IDs.
+ * * @param {Map<{calendarId: string, calendarName: string}, GoogleAppsScript.Calendar.CalendarEvent[]>} calendarToEvents_map - 
+ * Map where keys are calendar metadata objects and values are arrays of CalendarEvents.
+ * @throws {Error} If the row width does not match the headings length.
+ * @returns {Array<Array<any>>} 2D array ready for SpreadsheetApp setValues().
  */
-function setCalendarTasks(tasks_eventObj) {
+function getTasksSheetData(calendarToEvents_map) {
   const headings = [
     "eventUniqueId", //eventSeriesId + eventStart_epochMs + eventEnd_epochMs
     "eventSeriesId",
@@ -61,70 +67,78 @@ function setCalendarTasks(tasks_eventObj) {
     "eventColor_num"
   ]
 
-  const tasks_data = []
-  tasks_eventObj.forEach(task => {
-    const eventSeriesId = task.getId()
-    const calendarID = task.getOriginalCalendarId()
-    const eventStart_epochMs = task.getStartTime()
-    const eventEnd_epochMs = task.getEndTime()
-    tasks_data.push(
-      [
-        `${eventSeriesId}${eventStart_epochMs}${eventEnd_epochMs}`,
+  const tasks_data = [headings]
+
+  for (const calObj of calendarToEvents_map.keys()) {
+
+    const calendarId = calObj.calendarId
+    const calendarName = calObj.calendarName
+
+    const events = calendarToEvents_map.get(calObj)
+
+    events.forEach(event => {
+      const eventName = event.getTitle()
+
+      if (!(eventName[0] == "t" && eventName[1] == ".")) {
+        return
+      }
+
+      const eventSeriesId = event.getId()
+      const eventStart_DTime = event.getStartTime()
+      const eventEnd_DTime = event.getEndTime()
+      const eventUniqueId = `${eventSeriesId}${eventStart_DTime}${eventEnd_DTime}`
+      const eventDescription = event.getDescription()
+      const eventColor_num = Number(event.getColor())
+
+      tasks_data.push([
+        eventUniqueId,
         eventSeriesId,
-        calendarID,
-        CalendarApp.getCalendarById(calendarID).getName(),
-        task.getTitle(),
-        eventStart_epochMs,
-        eventEnd_epochMs,
-        task.getDescription(),
-        Number(task.getColor())
-      ]
-    )
-  })
+        calendarId,
+        calendarName,
+        eventName,
+        eventStart_DTime,
+        eventEnd_DTime,
+        eventDescription,
+        eventColor_num
+      ])
+
+    })
+
+  }
 
   if (headings.length != tasks_data[0].length) {
     throw new Error("Unequal number of columns between headings and tasks_data")
   }
 
-  const sheet_data = [headings, ...tasks_data]
-
-  const ssheet = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1qzLyXLtdE66-g9hwldpUBR1kLWg5T-G_4jBP77DIpLA/edit?gid=0#gid=0")
-  const appSheetTasks_sheet = ssheet.getSheetByName("appSheet_tasks")
-
-
-  appSheetTasks_sheet.getDataRange().clearContent()
-  appSheetTasks_sheet.getRange(
-    1,
-    1,
-    sheet_data.length,
-    sheet_data[0].length
-  ).setValues(sheet_data)
+  return tasks_data
 }
 
 
 /**
- * Retrieves and filters tasks from all owned Google Calendars.
- * Iterates through every calendar owned by the user, fetches events within the 
- * specified date range, and filters for titles starting with the "t." prefix.
+ * Retrieves events from all owned Google Calendars and groups them in a Map.
  *
- * @param {Date} startDTime_DTObj - The start boundary of the search range.
- * @param {Date} endDTime_DTobj - The end boundary of the search range.
- * @returns {GoogleAppsScript.Calendar.CalendarEvent[]} An array of filtered CalendarEvent objects.
+ * @param {Date} startDTime_DTObj - Search range start.
+ * @param {Date} endDTime_DTobj - Search range end.
+ * @returns {Map<Object, GoogleAppsScript.Calendar.CalendarEvent[]>} Map of Calendar metadata to Event arrays.
  */
-function getAllTasks(startDTime_DTObj, endDTime_DTobj) {
+function getAllEvents(startDTime_DTObj, endDTime_DTobj) {
   const calendars = CalendarApp.getAllOwnedCalendars()
 
-  let allEvents = []
+  const calendarToEvents_map = new Map()
   calendars.forEach(calendar => {
-    allEvents.push(...calendar.getEvents(startDTime_DTObj, endDTime_DTobj))
+
+    const events = calendar.getEvents(startDTime_DTObj, endDTime_DTobj)
+
+    const key = {
+      calendarId: calendar.getId(),
+      calendarName: calendar.getName()
+    }
+
+    calendarToEvents_map.set(key, events)
+
   });
 
-  tasks = allEvents.filter(event => {
-    eventTitle = event.getTitle()
-    return (eventTitle[0] == "t" && eventTitle[1] == ".")
-  })
-
-  return tasks;
+  return calendarToEvents_map;
 }
 
 /**
