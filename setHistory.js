@@ -5,7 +5,7 @@
  * @param {Object} [params] - Optional parameters (currently unused by the logic).
  * @return {void}
  */
-function setHistory(params) {
+function setHistory() {
   console.time("setHistory")
   try {
 
@@ -14,7 +14,7 @@ function setHistory(params) {
     const taskData = getTaskData(eventsByCalendar_obj)
 
     const ssheet = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1qzLyXLtdE66-g9hwldpUBR1kLWg5T-G_4jBP77DIpLA/edit?gid=0#gid=0")
-    const history_sheet = ssheet.getSheetByName("History")
+    const history_sheet = ssheet.getSheetByName("history_dump")
 
     history_sheet.clearContents()
     console.log(`Setting ${taskData.length} tasks on History sheet`)

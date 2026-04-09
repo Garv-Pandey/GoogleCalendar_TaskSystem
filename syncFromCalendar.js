@@ -38,7 +38,7 @@ function syncFromCalendar(date_DTObj = new Date()) {
 
 /**
  * Processes calendar event objects and synchronizes them to Google Sheets.
- * This function performs a full refresh of "calendarTasks" and "appTasks" sheets. 
+ * This function performs a full refresh of "appSheet_tasks" sheets. 
  * It generates a composite `eventUniqueId` (Series ID + Start Epoch + End Epoch) 
  * to uniquely identify instances of recurring events.
  *
@@ -89,19 +89,11 @@ function setCalendarTasks(tasks_eventObj) {
   const sheet_data = [headings, ...tasks_data]
 
   const ssheet = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1qzLyXLtdE66-g9hwldpUBR1kLWg5T-G_4jBP77DIpLA/edit?gid=0#gid=0")
-  const calendarTasks_sheet = ssheet.getSheetByName("calendarTasks")
-  const appTasks_sheet = ssheet.getSheetByName("appTasks")
+  const appSheetTasks_sheet = ssheet.getSheetByName("appSheet_tasks")
 
 
-  calendarTasks_sheet.getDataRange().clearContent()
-  calendarTasks_sheet.getRange(
-    1,
-    1,
-    sheet_data.length,
-    sheet_data[0].length
-  ).setValues(sheet_data)
-  appTasks_sheet.getDataRange().clearContent()
-  appTasks_sheet.getRange(
+  appSheetTasks_sheet.getDataRange().clearContent()
+  appSheetTasks_sheet.getRange(
     1,
     1,
     sheet_data.length,
